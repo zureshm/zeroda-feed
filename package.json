@@ -1,0 +1,21 @@
+{
+  "name": "zeroda-feed",
+  "version": "1.0.0",
+  "description": "Market data feed — Zerodha (Kite Connect) drop-in replacement for angel-feed on port 2000",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "candle": "node build-candle.js",
+    "fake": "node fake-candles.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "kiteconnect": "^5.3.0",
+    "ws": "^8.20.0"
+  }
+}
