@@ -41,7 +41,7 @@ app.use(cors({
 }));
 app.use(express.json());
 
-const PORT = 2000;
+const PORT = parseInt(process.env.PORT || "2000", 10);
 
 // ---- Log capture system ----
 const MAX_LOG_LINES = 500;

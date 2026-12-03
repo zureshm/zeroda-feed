@@ -45,7 +45,7 @@ console.error = (...args) => {
 setInterval(() => {
   if (_fcLogBatch.length === 0) return;
   const batch = _fcLogBatch.splice(0);
-  fetch("http://localhost:2000/logs/candle-push", {
+  fetch(`${FEED_URL}/logs/candle-push`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ lines: batch }),
@@ -53,7 +53,7 @@ setInterval(() => {
 }, 2000);
 
 const STRATEGY_URL = "http://localhost:4000/evaluate";
-const FEED_URL = "http://localhost:2000";
+const FEED_URL = process.env.FEED_SERVER_URL || "http://localhost:2000";
 
 const CSV_PATH_1 = path.join(__dirname, "CE.csv");
 const CSV_PATH_2 = path.join(__dirname, "PE.csv");

@@ -5,7 +5,8 @@ const { getSession, waitForSession, invalidateSession } = require("./kiteSession
 const { loadInstruments, filterIndexOptions } = require("./loadInstruments");
 const { fetchHistoricalCandles } = require("./fetchHistoricalCandles");
 
-const STRATEGY_URL = "http://localhost:4000/evaluate";
+const STRATEGY_URL = process.env.STRATEGY_URL || "http://localhost:4000/evaluate";
+const FEED_URL = process.env.FEED_SERVER_URL || `${FEED_URL}`;
 
 // ---- Log push to server.js (port 2000) ----
 const _bcOrigLog = console.log;
@@ -33,7 +34,7 @@ console.error = (...args) => {
 setInterval(() => {
   if (_bcLogBatch.length === 0) return;
   const batch = _bcLogBatch.splice(0);
-  fetch("http://localhost:2000/logs/candle-push", {
+  fetch(`${FEED_URL}/logs/candle-push`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ lines: batch }),
@@ -171,7 +172,7 @@ async function refreshSymbolTokenMapsIfNeeded() {
 // Read the active strategy symbols from local API server (array, max 8)
 async function getActiveStrategySymbols() {
   try {
-    const response = await fetch("http://localhost:2000/active-strategy-symbols");
+    const response = await fetch(`${FEED_URL}/active-strategy-symbols`);
     const data = await response.json();
     return Array.isArray(data.symbols) ? data.symbols : [];
   } catch (error) {
@@ -183,7 +184,7 @@ async function getActiveStrategySymbols() {
 // Fetch symbols explicitly removed by frontend (drains the queue)
 async function getPendingRemovals() {
   try {
-    const response = await fetch("http://localhost:2000/pending-symbol-removals");
+    const response = await fetch(`${FEED_URL}/pending-symbol-removals`);
     const data = await response.json();
     return Array.isArray(data.symbols) ? data.symbols : [];
   } catch (error) {
@@ -194,7 +195,7 @@ async function getPendingRemovals() {
 // Read full watchlist symbols from local API server
 async function getWatchlistSymbols() {
   try {
-    const response = await fetch("http://localhost:2000/watchlist-symbols");
+    const response = await fetch(`${FEED_URL}/watchlist-symbols`);
     const data = await response.json();
 
     if (!Array.isArray(data.symbols)) {
@@ -223,7 +224,7 @@ function getTokenForSymbol(symbol) {
 // Report symbol history fetch status to server.js
 async function reportSymbolHistoryStatus(symbol, status, candleCount = 0) {
   try {
-    await fetch("http://localhost:2000/symbol-history-status", {
+    await fetch(`${FEED_URL}/symbol-history-status`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ symbol, status, candleCount }),
@@ -236,7 +237,7 @@ async function reportSymbolHistoryStatus(symbol, status, candleCount = 0) {
 // Send latest market time to local API server
 async function sendMarketTime(minute) {
   try {
-    await fetch("http://localhost:2000/market-time", {
+    await fetch(`${FEED_URL}/market-time`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -257,7 +258,7 @@ async function sendPriceUpdate(symbol, ltp, marketTime) {
       return;
     }
 
-    await fetch("http://localhost:2000/price-update", {
+    await fetch(`${FEED_URL}/price-update`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -880,7 +881,7 @@ function _doPushNifty50() {
     completedCandles: nifty50State.completedCandles,
     currentCandle: nifty50State.currentCandle,
   };
-  fetch("http://localhost:2000/nifty50-candle-update", {
+  fetch(`${FEED_URL}/nifty50-candle-update`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
