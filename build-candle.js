@@ -61,6 +61,8 @@ let nifty50State = {
   subscribed: false,
   historyLoaded: false,
 };
+// Full multi-day history kept for re-push to server.js (chart back-context)
+let nifty50FullHistory = [];
 
 // Always-on index signal streams fed to the strategy under fixed names.
 // FAKE_CE = Nifty50 candles as-is. FAKE_PE = vertically mirrored around a
@@ -894,6 +896,21 @@ setInterval(() => {
   if (nifty50State.completedCandles.length > 0 || nifty50State.currentCandle) {
     _doPushNifty50();
   }
+  // History refill: tiny count probe; heavy POST only when server lost it
+  if (nifty50FullHistory.length > 0) {
+    fetch(`${FEED_URL}/nifty50-history-count`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d || d.count === 0) {
+          return fetch(`${FEED_URL}/nifty50-history`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ candles: nifty50FullHistory }),
+          });
+        }
+      })
+      .catch(() => {});
+  }
 }, 15000);
 
 async function subscribeNifty50() {
@@ -911,7 +928,7 @@ async function subscribeNifty50() {
         String(now.getHours()).padStart(2, "0") + ":" +
         String(now.getMinutes()).padStart(2, "0");
 
-      const from = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000);
+      const from = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
       const fromDate =
         from.getFullYear() + "-" +
         String(from.getMonth() + 1).padStart(2, "0") + "-" +
@@ -928,7 +945,17 @@ async function subscribeNifty50() {
       if (Array.isArray(historicalCandles) && historicalCandles.length > 0) {
         nifty50State.completedCandles = historicalCandles.slice(-NIFTY50_MAX_CANDLES);
         nifty50State.historyLoaded = true;
+        nifty50FullHistory = historicalCandles;
         console.log("[NIFTY50] Historical candles loaded:", nifty50State.completedCandles.length);
+
+        // Push the full fetched history to server.js so charts can show
+        // multi-day context without bloating the live stream.
+        fetch(`${FEED_URL}/nifty50-history`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ candles: historicalCandles }),
+        }).catch((e) => console.error("[NIFTY50] History push failed:", e.message));
+
         pushNifty50Update();
 
         // Seed the always-on FAKE_CE / FAKE_PE strategy streams with index history

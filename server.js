@@ -39,7 +39,7 @@ app.use(cors({
   },
   credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: "25mb" }));
 
 const PORT = parseInt(process.env.PORT || "2000", 10);
 
@@ -409,6 +409,24 @@ app.post("/nifty50-candle-update", (req, res) => {
   // Broadcast to all connected WebSocket clients
   broadcastNifty50();
   res.json({ ok: true });
+});
+
+// Older NIFTY history (fetched once at build-candle startup) — kept separate so
+// the 700-candle live stream stays light; charts prepend this for context.
+let nifty50History = [];
+
+app.post("/nifty50-history", (req, res) => {
+  const { candles } = req.body;
+  if (Array.isArray(candles)) nifty50History = candles;
+  res.json({ ok: true });
+});
+
+app.get("/nifty50-history", (req, res) => {
+  res.json({ candles: nifty50History });
+});
+
+app.get("/nifty50-history-count", (req, res) => {
+  res.json({ count: nifty50History.length });
 });
 
 // REST history endpoint — frontend fetches once on chart mount (Zerodha-style)
